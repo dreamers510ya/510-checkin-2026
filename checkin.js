@@ -117,7 +117,7 @@
     const ok = CK.inSession(m, s);
     const done = status[m.id];
     const table = fmtTable(CK.tableOf(m, s));
-    const sub = s === "pm" ? (m.group ? '<span class="chip grp" style="--c:' + ((CK.groupOf(m.group) || {}).color || "#c9311f") + '">' + esc(m.group) + "</span>" : "")
+    const sub = s === "pm" ? (m.group ? '<span class="chip grp" style="--c:' + ((CK.groupOf(m.group) || {}).color || "#c9311f") + '">' + esc(m.group) + "</span>" + (m.lead ? '<span class="chip lead">桌長</span>' : "") : "")
                            : (m.diet ? '<span class="chip">' + esc(dietLabel(m.diet)) + "</span>" : "");
     let foot;
     if (!ok) foot = '<p class="p-note">未報名' + esc(CK.sessionName(s)) + '，如有疑問請洽報到桌</p>';
@@ -199,20 +199,20 @@
     const uName = unit ? unit.unit : "";
     const who = '<p class="w-who">' + esc(uName) + tag + '<span>' + esc(m.name) + "</span></p>";
     if (s === "pm") {
-      const g = CK.groupOf(m.group) || { name: m.group || "下午大聚", color: "#8e1f2f", soft: "#f6e6e3" };
-      card.className = "welcome-card pm";
-      card.style.setProperty("--c", g.color); card.style.setProperty("--soft", g.soft);
-      const SPARK = '<svg class="pm-spark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.8 5.2 4.8 9.2 10 10-5.2.8-9.2 4.8-10 10-.8-5.2-4.8-9.2-10-10 5.2-.8 9.2-4.8 10-10Z"/></svg>';
+      // 下午大聚：簡單的「報到成功」畫面（主題小組＋下午桌號；桌長另外標示）
+      const g = CK.groupOf(m.group) || { name: m.group || "" };
+      card.className = "welcome-card pmok";
+      card.style.removeProperty("--c"); card.style.removeProperty("--soft");
       card.innerHTML =
-        '<header class="w-head">' +
-          '<p class="pm-kicker">' + SPARK + "<span>下午大聚・主題小組</span>" + SPARK + "</p>" +
-          '<h2 class="pm-group" id="wTitle">' + esc(g.name) + "</h2>" +
-          '<svg class="pm-brush" viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pmGold" x1="0" x2="1"><stop offset="0" stop-color="#e9b35f" stop-opacity=".35"/><stop offset=".45" stop-color="#e2a54a"/><stop offset="1" stop-color="#f0c27a" stop-opacity=".8"/></linearGradient></defs><path d="M4 21C60 9 150 4 230 7c28 1 50 3 66-5-10 10-34 13-62 13C160 14 80 15 6 24c-3 .3-4-2-2-3Z" fill="url(#pmGold)"/></svg>' +
-          '<p class="pm-unit"><span>' + esc(unit ? unit.unit : "") + "</span>" + tag + "</p>" +
-          '<p class="pm-name">' + esc(m.name) + "</p>" +
-          (table ? '<div class="pm-table"><svg class="pm-chair" viewBox="0 0 24 28" aria-hidden="true"><path d="M6 13V6a6 6 0 0 1 12 0v7M4 13h16v5H4zM6 18l-1 8M18 18l1 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i><small>您的桌號</small><b>' + esc(table) + '</b><svg class="pm-rays" viewBox="0 0 24 30" aria-hidden="true"><path d="M5 9 9 2M10 16l9-5M10 24l10 1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>' : "") +
-        "</header>" +
-        '<div class="w-letter">' + letterHtml("pm", m.name, uName) + "</div>";
+        '<p class="ok-kicker"><span>◆</span>' + esc(cfg.subtitle || "2026 微型社福饗宴") + "<span>◆</span></p>" +
+        '<div class="ok-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg></div>' +
+        '<h2 class="ok-t" id="wTitle">下午大聚 報到成功</h2>' +
+        '<p class="ok-who"><span class="ln">' + esc(uName) + "</span><b>" + esc(m.name) + (m.lead ? '<em class="lead-tag">桌長</em>' : "") + "</b></p>" +
+        '<div class="ok-info">' +
+          (g.name ? '<div class="ok-box"><small>主題小組</small><b>' + esc(g.name) + "</b></div>" : "") +
+          (table ? '<div class="ok-box t"><small>下午桌號</small><b>' + esc(table) + "</b></div>" : "") +
+        "</div>" +
+        (m.lead ? '<p class="ok-lead">' + esc(cfg.leadNote || "您是本桌桌長，請協助帶領本桌交流") + "</p>" : "");
     } else {
       card.className = "welcome-card lunch";
       card.style.removeProperty("--c"); card.style.removeProperty("--soft");

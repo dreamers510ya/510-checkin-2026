@@ -1,7 +1,7 @@
 /* 本機預覽用的「模擬資料庫」：資料存在這台電腦的瀏覽器裡，不會寫進真正的 Firebase。
  * 同一台電腦開好幾個分頁（賓客頁、後台）會互相同步，方便試用。 */
 const CK = window.CK;
-const KEY = "ck-mock-v3";
+const KEY = "ck-mock-v4";
 const listeners = new Set();
 const delay = (ms = 250) => new Promise(r => setTimeout(r, ms));
 const err = code => Object.assign(new Error(code), { code });
@@ -20,7 +20,7 @@ function seed() {
     for (let i = 0; i < k; i++) {
       const pm = (ui + i) % 4 !== 3;
       guests.push({ unit: u, name: fam[n % 15] + giv[(n * 7) % 15], role: "夥伴", phone: n % 4 === 2 ? "" : "09" + String(12345678 + n * 1117).slice(0, 2) + "-" + String(100000 + n * 3271).slice(1, 4) + "-" + String(1000 + n * 37).slice(1), lunchTable: String(table), diet: diets[n % 5],
-        pmTable: pm ? String(20 + (n % 12)) : "", group: pm ? groups[n % 3] : "", note: "" });
+        pmTable: pm ? String(20 + (n % 12)) : "", group: pm ? groups[n % 3] : "", lead: pm && n % 5 === 0, note: "" });
       n++;
     }
     if (ui % 2) table++;
@@ -57,7 +57,7 @@ function units(s) {
   });
   return by;
 }
-const pub = g => ({ id: g.id, name: g.name, role: g.role, lunchTable: g.lunchTable, diet: g.diet, pmTable: g.pmTable, group: g.group });
+const pub = g => ({ id: g.id, name: g.name, role: g.role, lunchTable: g.lunchTable, diet: g.diet, pmTable: g.pmTable, group: g.group, lead: !!g.lead });
 
 let authUser = null; const authCbs = new Set();
 try { if (sessionStorage.getItem("ck-mock-auth")) authUser = { email: sessionStorage.getItem("ck-mock-auth") }; } catch (e) {}
@@ -117,7 +117,7 @@ const store = {
     if (!x.id && s.guests[id]) throw Object.assign(new Error("同一單位已經有這個姓名"), { code: "dup" });
     const prev = s.guests[id];
     const order = (prev && prev.order) || Math.max(0, ...Object.values(s.guests).map(v => v.order || 0)) + 1;
-    s.guests[id] = Object.assign({ note: "", phone: "" }, x, { id, order, cancel: (prev && prev.cancel) || [] });
+    s.guests[id] = Object.assign({ note: "", phone: "" }, x, { id, order, lead: !!(x.lead && x.group), cancel: (prev && prev.cancel) || [] });
     save(s); return id;
   },
   async deleteGuest(id) {

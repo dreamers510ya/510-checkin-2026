@@ -7,7 +7,7 @@
 <title>報到後台｜2026 微型社福饗宴</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 </head>
 <body>
 
@@ -150,6 +150,7 @@
       <label>葷素<select name="diet"></select></label>
       <label>下午桌號<input name="pmTable" placeholder="不參加請留白"></label>
       <label>主題小組<select name="group"></select></label>
+      <label class="wide check"><input type="checkbox" name="lead"> 下午大聚桌長</label>
       <label class="wide">備註（只有工作人員看得到）<input name="note"></label>
     </div>
     <p class="err" id="editErr"></p>
@@ -164,9 +165,9 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=9"></script>
+<script src="config.js?v=10"></script>
 <script src="common.js?v=1"></script>
-<script type="module" src="store-loader.js?v=5"></script>
-<script src="admin.js?v=4"></script>
+<script type="module" src="store-loader.js?v=6"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>

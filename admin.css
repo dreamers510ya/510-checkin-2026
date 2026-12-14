@@ -176,3 +176,8 @@ main { padding: 20px; max-width: 1280px; margin: 0 auto; }
 .list.compact { min-width: 560px; background: #fff; border-radius: 10px; overflow: hidden; }
 .list.compact td { padding: 7px 10px; white-space: nowrap; }
 @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } .tables { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); } }
+
+/* 桌長 */
+em.lead { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-style: normal; font-size: 12px; font-weight: 900; letter-spacing: .08em; color: #8f1d10; background: linear-gradient(180deg, #fbe3a8, #e2ad5c); vertical-align: 1px; }
+.fields .check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+.fields .check input { width: 20px; height: 20px; padding: 0; accent-color: var(--red); }
