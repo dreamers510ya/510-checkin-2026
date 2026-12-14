@@ -1,7 +1,7 @@
 /* 本機預覽用的「模擬資料庫」：資料存在這台電腦的瀏覽器裡，不會寫進真正的 Firebase。
  * 同一台電腦開好幾個分頁（賓客頁、後台）會互相同步，方便試用。 */
 const CK = window.CK;
-const KEY = "ck-mock-v1";
+const KEY = "ck-mock-v3";
 const listeners = new Set();
 const delay = (ms = 250) => new Promise(r => setTimeout(r, ms));
 const err = code => Object.assign(new Error(code), { code });
@@ -19,7 +19,7 @@ function seed() {
     const k = 1 + (ui % 3);
     for (let i = 0; i < k; i++) {
       const pm = (ui + i) % 4 !== 3;
-      guests.push({ unit: u, name: fam[n % 15] + giv[(n * 7) % 15], role: "夥伴", lunchTable: String(table), diet: diets[n % 5],
+      guests.push({ unit: u, name: fam[n % 15] + giv[(n * 7) % 15], role: "夥伴", phone: n % 4 === 2 ? "" : "09" + String(12345678 + n * 1117).slice(0, 2) + "-" + String(100000 + n * 3271).slice(1, 4) + "-" + String(1000 + n * 37).slice(1), lunchTable: String(table), diet: diets[n % 5],
         pmTable: pm ? String(20 + (n % 12)) : "", group: pm ? groups[n % 3] : "", note: "" });
       n++;
     }
@@ -30,6 +30,9 @@ function seed() {
     guests.push({ unit: "希望基金會", name: fam[(i + 3) % 15] + giv[(i * 4 + 2) % 15], role: "表演者", lunchTable: "40", diet: diets[i % 5],
       pmTable: i < 6 ? "41" : "", group: i < 6 ? "心靈充電" : "", note: "" });
   }
+  // 贊助企業（只參加午宴）
+  [["好鄰居科技股份有限公司", "陳經理"], ["好鄰居科技股份有限公司", "林協理"], ["暖心食品", "王總監"]].forEach(([u, nm], i) =>
+    guests.push({ unit: u, name: nm, role: "企業", phone: "", lunchTable: "50", diet: diets[i % 5], pmTable: "", group: "", note: "" }));
   const g = {};
   guests.forEach((x, i) => { const id = CK.guestId(x.unit, x.name); g[id] = Object.assign({ id, order: i + 1 }, x); });
   return { session: "lunch", guests: g, checkins: {} };
@@ -102,7 +105,7 @@ const store = {
   },
   async importGuests(rows, onProgress) {
     const s = load(); const g = {};
-    rows.forEach((r, i) => { const id = CK.guestId(r.unit, r.name); g[id] = Object.assign({ id, order: i + 1 }, r); });
+    rows.forEach((r, i) => { const id = CK.guestId(r.unit, r.name); g[id] = Object.assign({ id, order: i + 1, cancel: (s.guests[id] && s.guests[id].cancel) || [] }, r); });
     for (let i = 1; i <= 4; i++) { await delay(150); if (onProgress) onProgress(i * rows.length / 4, rows.length); }
     s.guests = g; save(s);
     return { count: rows.length };
@@ -114,14 +117,22 @@ const store = {
     if (!x.id && s.guests[id]) throw Object.assign(new Error("同一單位已經有這個姓名"), { code: "dup" });
     const prev = s.guests[id];
     const order = (prev && prev.order) || Math.max(0, ...Object.values(s.guests).map(v => v.order || 0)) + 1;
-    s.guests[id] = Object.assign({ note: "" }, x, { id, order });
+    s.guests[id] = Object.assign({ note: "", phone: "" }, x, { id, order, cancel: (prev && prev.cancel) || [] });
     save(s); return id;
   },
   async deleteGuest(id) {
     await delay();
     const s = load(); delete s.guests[id]; delete s.checkins["lunch_" + id]; delete s.checkins["pm_" + id]; save(s);
   },
-  async staffCheckIn(x, g) { const s = load(); s.checkins[x + "_" + g] = { g, s: x, by: "staff", ts: Date.now() }; save(s); },
+  async staffCheckIn(x, g) {
+    const s = load(); s.checkins[x + "_" + g] = { g, s: x, by: "staff", ts: Date.now() };
+    if (s.guests[g]) s.guests[g].cancel = (s.guests[g].cancel || []).filter(v => v !== x);
+    save(s);
+  },
+  async setCancel(x, g, on) {
+    await delay(); const s = load(); const v = s.guests[g]; if (!v) return;
+    const c = (v.cancel || []).filter(k => k !== x); if (on) c.push(x); v.cancel = c; save(s);
+  },
   async cancelCheckIn(x, g) { const s = load(); delete s.checkins[x + "_" + g]; save(s); },
   async clearCheckins(keys) { await delay(); const s = load(); keys.forEach(k => delete s.checkins[k]); save(s); },
   // 只有模擬資料有：重設成範例資料

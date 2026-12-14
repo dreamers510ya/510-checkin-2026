@@ -172,28 +172,47 @@
 
   /* ---------- 歡迎小卡 ---------- */
   const HEART = '<svg class="w-heart" viewBox="0 0 24 22" aria-label="愛心"><path d="M12 21.2 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.2Z"/></svg>';
-  function letterHtml(kind, name) {
+  function letterHtml(kind, name, unitName) {
+    // 格式說明見 config.js 的 letters
     const raw = (cfg.letters && cfg.letters[kind]) || "";
-    const paras = raw.split(/\n\s*\n/).map(p => p.split("\n").map(l => esc(l).replace(/\{name\}/g, '<b class="w-name">' + esc(name) + "</b>")).join("<br>"));
-    if (cfg.letterHeart && cfg.letterHeart[kind] && paras.length) paras[paras.length - 1] += " " + HEART;
-    return paras.map(p => "<p>" + p + "</p>").join("");
+    const fill = t => esc(t).replace(/\{name\}/g, esc(name)).replace(/\{unit\}/g, esc(unitName || "")).replace(/\s*♥/g, " " + HEART);
+    return raw.split(/\n\s*\n/).map(block => {
+      const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return "";
+      if (lines.length === 1 && /^-{3,}$/.test(lines[0])) return '<div class="w-divider" aria-hidden="true">' + HEART + "</div>";
+      if (lines.every(l => l.startsWith("# "))) return '<h3 class="w-ltitle">' + lines.map(l => fill(l.slice(2))).join("<br>") + "</h3>";
+      const out = lines.map(l => {
+        let m = l.match(/^\*\*(.+)\*\*$/);
+        if (m) return '<span class="w-em">' + fill(m[1]) + "</span>";
+        m = l.match(/^__(.+)__$/);
+        if (m) return '<span class="w-strong">' + fill(m[1]) + "</span>";
+        return fill(l);
+      });
+      return "<p>" + out.join("<br>") + "</p>";
+    }).join("");
   }
   function showWelcome(m, s) {
     const card = $("welcomeCard");
     const table = fmtTable(CK.tableOf(m, s));
-    const perf = m.role === "表演者";
-    const who = '<p class="w-who">' + esc(unit ? unit.unit : "") + (perf ? '<em class="w-tag">表演者</em>' : "") + '<span>' + esc(m.name) + "</span></p>";
+    const perf = m.role === "表演者", sponsor = m.role === "企業";
+    const tag = perf ? '<em class="w-tag">表演者</em>' : sponsor ? '<em class="w-tag">贊助企業</em>' : "";
+    const uName = unit ? unit.unit : "";
+    const who = '<p class="w-who">' + esc(uName) + tag + '<span>' + esc(m.name) + "</span></p>";
     if (s === "pm") {
-      const g = CK.groupOf(m.group) || { name: m.group || "下午大聚", color: "#b8321f", soft: "#fbe7e0" };
+      const g = CK.groupOf(m.group) || { name: m.group || "下午大聚", color: "#8e1f2f", soft: "#f6e6e3" };
       card.className = "welcome-card pm";
       card.style.setProperty("--c", g.color); card.style.setProperty("--soft", g.soft);
+      const SPARK = '<svg class="pm-spark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.8 5.2 4.8 9.2 10 10-5.2.8-9.2 4.8-10 10-.8-5.2-4.8-9.2-10-10 5.2-.8 9.2-4.8 10-10Z"/></svg>';
       card.innerHTML =
         '<header class="w-head">' +
-          '<p class="w-kicker">下午大聚・主題小組</p>' +
-          '<h2 class="w-group" id="wTitle">' + esc(g.name) + "</h2>" + who +
-          (table ? '<div class="w-info"><div class="w-box"><small>您的桌號</small><b>' + esc(table) + "</b></div></div>" : "") +
+          '<p class="pm-kicker">' + SPARK + "<span>下午大聚・主題小組</span>" + SPARK + "</p>" +
+          '<h2 class="pm-group" id="wTitle">' + esc(g.name) + "</h2>" +
+          '<svg class="pm-brush" viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pmGold" x1="0" x2="1"><stop offset="0" stop-color="#e9b35f" stop-opacity=".35"/><stop offset=".45" stop-color="#e2a54a"/><stop offset="1" stop-color="#f0c27a" stop-opacity=".8"/></linearGradient></defs><path d="M4 21C60 9 150 4 230 7c28 1 50 3 66-5-10 10-34 13-62 13C160 14 80 15 6 24c-3 .3-4-2-2-3Z" fill="url(#pmGold)"/></svg>' +
+          '<p class="pm-unit"><span>' + esc(unit ? unit.unit : "") + "</span>" + tag + "</p>" +
+          '<p class="pm-name">' + esc(m.name) + "</p>" +
+          (table ? '<div class="pm-table"><svg class="pm-chair" viewBox="0 0 24 28" aria-hidden="true"><path d="M6 13V6a6 6 0 0 1 12 0v7M4 13h16v5H4zM6 18l-1 8M18 18l1 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i><small>您的桌號</small><b>' + esc(table) + '</b><svg class="pm-rays" viewBox="0 0 24 30" aria-hidden="true"><path d="M5 9 9 2M10 16l9-5M10 24l10 1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>' : "") +
         "</header>" +
-        '<div class="w-letter">' + letterHtml("pm", m.name) + "</div>";
+        '<div class="w-letter">' + letterHtml("pm", m.name, uName) + "</div>";
     } else {
       card.className = "welcome-card lunch";
       card.style.removeProperty("--c"); card.style.removeProperty("--soft");
@@ -202,10 +221,10 @@
           '<img class="w-title" src="assets/title_cream.webp" alt="2026 微型社福饗宴・一起夢想 作伙迎春團圓" width="1378" height="511">' + who.replace('class="w-who"', 'class="w-who" id="wTitle"') +
           '<div class="w-info">' +
             (table ? '<div class="w-box"><small>您的桌號</small><b>' + esc(table) + "</b></div>" : "") +
-            (m.diet ? '<div class="w-box diet"><small>餐點</small><b>' + esc(dietLabel(m.diet)) + "</b></div>" : "") +
+            (m.diet ? '<div class="w-box diet"><small>飲食習慣</small><b>' + esc(dietLabel(m.diet)) + "</b></div>" : "") +
           "</div>" +
         "</header>" +
-        '<div class="w-letter">' + letterHtml(perf ? "performer" : "lunch", m.name) + "</div>";
+        '<div class="w-letter">' + letterHtml(perf ? "performer" : sponsor ? "sponsor" : "lunch", m.name, uName) + "</div>";
     }
     $("welcome").hidden = false;
     $("welcome").scrollTop = 0;

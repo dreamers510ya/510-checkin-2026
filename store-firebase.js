@@ -9,7 +9,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, getDoc, setDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp
+  collection, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp, arrayUnion, arrayRemove
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -146,6 +146,8 @@ const store = {
     for (const g of list) {
       keep.add(g.id);
       const { id, ...data } = g;
+      const prev = guestCache.get(id);   // 重新匯入時保留「臨時取消」標記
+      data.cancel = (prev && prev.cancel) || [];
       ops.push(b => b.set(guestRef(id), data));
     }
     for (const id of guestCache.keys()) if (!keep.has(id)) ops.push(b => b.delete(guestRef(id)));
@@ -165,7 +167,7 @@ const store = {
     if (isNew && guestCache.has(id)) throw err("dup", "同一單位已經有這個姓名");
     const prev = guestCache.get(id);
     const order = g.order || (prev && prev.order) || (Math.max(0, ...[...guestCache.values()].map(x => x.order || 0)) + 1);
-    const data = { unit: g.unit, name: g.name, role: g.role, lunchTable: g.lunchTable, diet: g.diet, pmTable: g.pmTable, group: g.group, note: g.note || "", order };
+    const data = { unit: g.unit, name: g.name, phone: g.phone || "", role: g.role, lunchTable: g.lunchTable, diet: g.diet, pmTable: g.pmTable, group: g.group, note: g.note || "", cancel: (prev && prev.cancel) || [], order };
     const next = new Map(guestCache); next.set(id, Object.assign({ id }, data));
     const ops = [b => b.set(guestRef(id), data)];
     const u = unitOps([...next.values()]);
@@ -184,7 +186,15 @@ const store = {
     ops.push(b => b.delete(ciRef("lunch", id)), b => b.delete(ciRef("pm", id)));
     await commitOps(ops);
   },
-  staffCheckIn(s, g) { return setDoc(ciRef(s, g), { g, s, by: "staff", ts: serverTimestamp() }); },
+  staffCheckIn(s, g) {
+    // 代為報到時順便解除這個場次的「臨時取消」
+    const b = writeBatch(db);
+    b.set(ciRef(s, g), { g, s, by: "staff", ts: serverTimestamp() });
+    if (((guestCache.get(g) || {}).cancel || []).includes(s)) b.update(guestRef(g), { cancel: arrayRemove(s) });
+    return b.commit();
+  },
+  // 臨時取消（分場次）：on = true 標記取消，false 恢復
+  setCancel(s, g, on) { return updateDoc(guestRef(g), { cancel: on ? arrayUnion(s) : arrayRemove(s) }); },
   cancelCheckIn(s, g) { return deleteDoc(ciRef(s, g)); },
   async clearCheckins(keys, onProgress) {
     await commitOps(keys.map(k => b => b.delete(doc(db, "checkin", E, "checkins", k))), onProgress);

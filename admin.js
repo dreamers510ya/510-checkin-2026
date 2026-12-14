@@ -19,6 +19,11 @@
     clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms);
   }
   const ci = (s, g) => checkins[s + "_" + g];
+  // 臨時取消：有標記且還沒報到才算（取消後又來報到，就當作已到）
+  const isCx = (g, s) => (g.cancel || []).includes(s) && !ci(s, g.id);
+  const telHtml = p => p ? '<a class="tel" href="tel:' + esc(p.replace(/[^\d+]/g, "")) + '">' + esc(p) + "</a>" : "";
+  const tableSort = (a, b) => { const x = parseFloat(a), y = parseFloat(b); return (isNaN(x) || isNaN(y)) ? String(a).localeCompare(String(b), "zh-Hant") : (x - y || String(a).localeCompare(String(b))); };
+  let openTable = null;
   const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
   const setSeg = (el, attr, val) => el.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(b.dataset[attr] === val)));
   const dietLabel = d => ({ "葷": "葷食", "素": "素食" }[d] || d || "");
@@ -101,9 +106,11 @@
 
   /* ---------- 統計 ---------- */
   function counts(list, s) {
-    const exp = list.filter(g => CK.inSession(g, s));
+    const all = list.filter(g => CK.inSession(g, s));
+    const cx = all.filter(g => isCx(g, s)).length;
+    const exp = all.filter(g => !isCx(g, s));
     const done = exp.filter(g => ci(s, g.id)).length;
-    return { exp: exp.length, done, left: exp.length - done };
+    return { exp: exp.length, done, left: exp.length - done, cx };
   }
   function statTable(rows) {
     return '<table class="mini"><thead><tr><th></th><th>應到</th><th>已到</th><th>未到</th><th>報到率</th></tr></thead><tbody>' +
@@ -113,15 +120,16 @@
   function renderStats() {
     const s = view;
     const all = counts(guests, s);
-    const p = counts(guests.filter(g => g.role !== "表演者"), s);
-    const f = counts(guests.filter(g => g.role === "表演者"), s);
     $("kpis").innerHTML =
       '<div class="kpi"><small>' + esc(CK.sessionName(s)) + " 應到</small><b>" + all.exp + "</b></div>" +
       '<div class="kpi ok"><small>已到</small><b>' + all.done + "</b><span>" + pct(all.done, all.exp) + "%</span></div>" +
-      '<div class="kpi no"><small>未到</small><b>' + all.left + '</b><button type="button" class="link" id="goMissing">看未報到名單 ›</button></div>';
+      '<div class="kpi no"><small>未到</small><b>' + all.left + '</b><button type="button" class="link" id="goMissing">看未報到名單 ›</button></div>' +
+      '<div class="kpi cx"><small>臨時取消</small><b>' + all.cx + '</b><button type="button" class="link" id="goCx">看名單 ›</button></div>';
     $("goMissing").onclick = () => { fStatus = "no"; setSeg($("fStatus"), "f", "no"); setTab("list"); };
+    $("goCx").onclick = () => { fStatus = "cx"; setSeg($("fStatus"), "f", "cx"); setTab("list"); };
+    renderTables(s);
     $("statRole").innerHTML = statTable([
-      Object.assign({ label: "夥伴" }, p), Object.assign({ label: "表演者" }, f), Object.assign({ label: "合計", total: true }, all)]);
+      ...cfg.roles.map(r => Object.assign({ label: r }, counts(guests.filter(g => (g.role || "夥伴") === r), s))), Object.assign({ label: "合計", total: true }, all)]);
     if (s === "lunch") {
       $("stat2Title").textContent = "葷素（午宴）";
       const rows = cfg.diets.map(d => Object.assign({ label: dietLabel(d) }, counts(guests.filter(g => g.diet === d), s)));
@@ -139,7 +147,7 @@
     const recent = Object.values(checkins).filter(c => c.s === s && byId.has(c.g)).sort((a, b) => b.ts - a.ts).slice(0, 12);
     $("recent").innerHTML = recent.length ? recent.map(c => {
       const g = byId.get(c.g);
-      return "<li><time>" + CK.fmtTime(c.ts) + "</time><b>" + esc(g.name) + "</b><span>" + esc(g.unit) + (g.role === "表演者" ? "・表演者" : "") + "</span>" + (c.by === "staff" ? '<em>工作人員代報</em>' : "") + "</li>";
+      return "<li><time>" + CK.fmtTime(c.ts) + "</time><b>" + esc(g.name) + "</b><span>" + esc(g.unit) + (g.role && g.role !== "夥伴" ? "・" + esc(g.role) : "") + "</span>" + (c.by === "staff" ? '<em>工作人員代報</em>' : "") + "</li>";
     }).join("") : '<li class="muted">還沒有人報到</li>';
   }
 
@@ -155,26 +163,34 @@
     const rows = guests.filter(g => {
       if (!CK.inSession(g, s)) return false;
       if (fRole !== "all" && (g.role || "夥伴") !== fRole) return false;
-      const d = !!ci(s, g.id);
+      const d = !!ci(s, g.id), x = isCx(g, s);
       if (fStatus === "yes" && !d) return false;
-      if (fStatus === "no" && d) return false;
-      if (key && !CK.norm(g.unit + g.name).includes(key)) return false;
+      if (fStatus === "no" && (d || x)) return false;
+      if (fStatus === "cx" && !x) return false;
+      if (key && !CK.norm(g.unit + g.name + (g.phone || "")).includes(key)) return false;
       return true;
     });
     const notIn = guests.filter(g => !CK.inSession(g, s)).length;
-    $("listCount").textContent = CK.sessionName(s) + "：共 " + rows.length + " 位" + (fStatus === "no" ? "未報到" : fStatus === "yes" ? "已報到" : "") +
+    $("listCount").textContent = CK.sessionName(s) + "：共 " + rows.length + " 位" + (fStatus === "no" ? "未報到" : fStatus === "yes" ? "已報到" : fStatus === "cx" ? "臨時取消" : "") +
       (s === "pm" && notIn ? "（另有 " + notIn + " 位沒有參加下午大聚，不列出）" : "");
     const col = s === "pm" ? "主題小組" : "葷素";
-    $("list").innerHTML = "<thead><tr><th>單位</th><th>姓名</th><th>身分</th><th>桌號</th><th>" + col + "</th><th>狀態</th><th></th></tr></thead><tbody>" +
+    $("list").innerHTML = "<thead><tr><th>單位</th><th>姓名</th><th>聯絡電話</th><th>身分</th><th>桌號</th><th>" + col + "</th><th>狀態</th><th></th></tr></thead><tbody>" +
       (rows.length ? rows.slice(0, 600).map(g => {
-        const c = ci(s, g.id);
-        return '<tr class="' + (c ? "yes" : "") + '"><td>' + esc(g.unit) + "</td><td><b>" + esc(g.name) + "</b>" + (g.note ? '<small class="note">' + esc(g.note) + "</small>" : "") + "</td><td>" + esc(g.role || "夥伴") + "</td><td>" + esc(CK.tableOf(g, s) || "") + "</td><td>" + esc(s === "pm" ? g.group : dietLabel(g.diet)) + "</td>" +
-          "<td>" + (c ? '<span class="st yes">✓ ' + CK.fmtTime(c.ts) + (c.by === "staff" ? " 代報" : "") + "</span>" : '<span class="st no">未到</span>') + "</td>" +
-          '<td class="acts">' + (c ? '<button type="button" class="btn ghost sm" data-act="cancel" data-id="' + g.id + '">取消報到</button>' : '<button type="button" class="btn primary sm" data-act="in" data-id="' + g.id + '">代為報到</button>') +
-          '<button type="button" class="btn ghost sm" data-act="edit" data-id="' + g.id + '">編輯</button></td></tr>';
-      }).join("") : '<tr><td colspan="7" class="muted center">沒有符合的資料</td></tr>') + "</tbody>";
+        const c = ci(s, g.id), x = isCx(g, s);
+        return '<tr class="' + (c ? "yes" : x ? "cx" : "") + '"><td>' + esc(g.unit) + "</td><td><b>" + esc(g.name) + "</b>" + (g.note ? '<small class="note">' + esc(g.note) + "</small>" : "") + "</td><td>" + telHtml(g.phone) + "</td><td>" + esc(g.role || "夥伴") + "</td><td>" + esc(CK.tableOf(g, s) || "") + "</td><td>" + esc(s === "pm" ? g.group : dietLabel(g.diet)) + "</td>" +
+          "<td>" + statusHtml(c, x) + "</td>" +
+          '<td class="acts">' + actsHtml(g, c, x) + "</td></tr>";
+      }).join("") : '<tr><td colspan="8" class="muted center">沒有符合的資料</td></tr>') + "</tbody>";
   }
-  $("list").addEventListener("click", async e => {
+  function statusHtml(c, x) {
+    return c ? '<span class="st yes">✓ ' + CK.fmtTime(c.ts) + (c.by === "staff" ? " 代報" : "") + "</span>" : x ? '<span class="st cx">臨時取消</span>' : '<span class="st no">未到</span>';
+  }
+  function actsHtml(g, c, x) {
+    const b = (act, cls, txt) => '<button type="button" class="btn ' + cls + ' sm" data-act="' + act + '" data-id="' + g.id + '">' + txt + "</button>";
+    return (c ? b("cancel", "ghost", "取消報到") : x ? b("uncx", "ghost", "恢復") + b("in", "primary", "代為報到") : b("in", "primary", "代為報到") + b("cx", "cxbtn", "臨時取消")) +
+      b("edit", "ghost", "編輯");
+  }
+  async function onAct(e) {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const g = guests.find(x => x.id === b.dataset.id); if (!g) return;
     const s = view;
@@ -188,6 +204,55 @@
       if (!confirm("確定要取消「" + g.unit + " " + g.name + "」的" + CK.sessionName(s) + "報到嗎？")) return;
       try { await store.cancelCheckIn(s, g.id); toast("已取消報到"); } catch (er) { toast("取消失敗：" + (er.code || er.message)); }
     }
+    if (b.dataset.act === "cx") {
+      if (!confirm("確定把「" + g.unit + " " + g.name + "」標記為" + CK.sessionName(s) + "「臨時取消」嗎？\n（會從應到人數扣掉；按錯可以按「恢復」）")) return;
+      b.disabled = true;
+      try { await store.setCancel(s, g.id, true); toast(g.name + "：" + CK.sessionName(s) + "臨時取消"); } catch (er) { toast("標記失敗：" + (er.code || er.message)); b.disabled = false; }
+    }
+    if (b.dataset.act === "uncx") {
+      b.disabled = true;
+      try { await store.setCancel(s, g.id, false); toast(g.name + "：已恢復，改回未到"); } catch (er) { toast("恢復失敗：" + (er.code || er.message)); b.disabled = false; }
+    }
+  }
+  $("list").addEventListener("click", onAct);
+  $("tableDetail").addEventListener("click", e => {
+    if (e.target.closest("[data-close]")) { openTable = null; renderTables(view); return; }
+    onAct(e);
+  });
+
+  /* ---------- 各桌 ---------- */
+  function renderTables(s) {
+    const by = new Map();
+    guests.filter(g => CK.inSession(g, s)).forEach(g => {
+      const t = CK.tableOf(g, s) || "未排桌";
+      if (!by.has(t)) by.set(t, []);
+      by.get(t).push(g);
+    });
+    const keys = [...by.keys()].sort(tableSort);
+    if (openTable && !by.has(openTable)) openTable = null;
+    $("tables").innerHTML = keys.length ? keys.map(t => {
+      const c = counts(by.get(t), s);
+      const cls = c.exp && c.done === c.exp ? "full" : c.done ? "part" : "";
+      return '<button type="button" class="tb ' + cls + (openTable === t ? " on" : "") + '" data-t="' + esc(t) + '"><small>' + (t === "未排桌" ? "" : "第") + "</small><b>" + esc(t) + "</b><small>" + (t === "未排桌" ? "" : "桌") + "</small>" +
+        "<span>" + c.done + " / " + c.exp + "</span>" + (c.cx ? "<em>取消 " + c.cx + "</em>" : "") + "</button>";
+    }).join("") : '<p class="muted">還沒有名單</p>';
+    const box = $("tableDetail");
+    if (!openTable) { box.hidden = true; box.innerHTML = ""; return; }
+    const list = by.get(openTable);
+    const c = counts(list, s);
+    const order = g => ci(s, g.id) ? 2 : isCx(g, s) ? 1 : 0;
+    box.hidden = false;
+    box.innerHTML = '<div class="td-head"><b>' + (openTable === "未排桌" ? "未排桌" : "第 " + esc(openTable) + " 桌") + "</b><span>共 " + list.length + " 位・應到 " + c.exp + "・已到 " + c.done + "・<span class=\"no\">未到 " + c.left + "</span>" + (c.cx ? "・臨時取消 " + c.cx : "") + '</span><button type="button" class="btn ghost sm" data-close>收起</button></div>' +
+      '<table class="list compact"><tbody>' + list.slice().sort((a, b) => order(a) - order(b)).map(g => {
+        const ck = ci(s, g.id), x = isCx(g, s);
+        return '<tr class="' + (ck ? "yes" : x ? "cx" : "") + '"><td>' + statusHtml(ck, x) + "</td><td><b>" + esc(g.name) + "</b>" + (g.role && g.role !== "夥伴" ? ' <small class="muted">' + esc(g.role) + "</small>" : "") + "</td><td>" + esc(g.unit) + "</td><td>" + telHtml(g.phone) + '</td><td class="acts">' + actsHtml(g, ck, x) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+  $("tables").addEventListener("click", e => {
+    const b = e.target.closest("[data-t]"); if (!b) return;
+    openTable = openTable === b.dataset.t ? null : b.dataset.t;
+    renderTables(view);
+    if (openTable) $("tableDetail").scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
   /* ---------- 編輯 ---------- */
@@ -201,8 +266,8 @@
     editing = g || null;
     $("editTitle").textContent = g ? "編輯賓客" : "新增賓客";
     $("delGuest").hidden = !g; $("editErr").textContent = "";
-    const v = g || { unit: "", name: "", role: "夥伴", lunchTable: "", diet: cfg.diets[0], pmTable: "", group: "", note: "" };
-    ["unit", "name", "role", "lunchTable", "diet", "pmTable", "group", "note"].forEach(k => { form[k].value = v[k] || ""; });
+    const v = g || { unit: "", name: "", phone: "", role: "夥伴", lunchTable: "", diet: cfg.diets[0], pmTable: "", group: "", note: "" };
+    ["unit", "name", "phone", "role", "lunchTable", "diet", "pmTable", "group", "note"].forEach(k => { form[k].value = v[k] || ""; });
     form.unit.readOnly = form.name.readOnly = false;
     dlg.showModal();
   }
@@ -211,7 +276,7 @@
     if (e.submitter && e.submitter.value === "cancel") return;
     e.preventDefault();
     const v = {};
-    ["unit", "name", "role", "lunchTable", "diet", "pmTable", "group", "note"].forEach(k => { v[k] = form[k].value.trim(); });
+    ["unit", "name", "phone", "role", "lunchTable", "diet", "pmTable", "group", "note"].forEach(k => { v[k] = form[k].value.trim(); });
     if (!v.unit || !v.name) { $("editErr").textContent = "單位和姓名一定要填"; return; }
     if ((v.pmTable && !v.group) || (!v.pmTable && v.group)) { $("editErr").textContent = "參加下午大聚的人，下午桌號和主題小組都要填；不參加就兩個都留白"; return; }
     const dup = guests.find(x => x.id !== (editing && editing.id) && CK.norm(x.unit) === CK.norm(v.unit) && CK.norm(x.name) === CK.norm(v.name));
@@ -228,7 +293,7 @@
   });
 
   /* ---------- 匯入 ---------- */
-  const HEAD = { "單位": "unit", "單位名稱": "unit", "姓名": "name", "身分": "role", "身份": "role", "午宴桌號": "lunchTable", "葷素": "diet", "下午桌號": "pmTable", "主題小組": "group", "小組": "group", "備註": "note" };
+  const HEAD = { "單位": "unit", "單位名稱": "unit", "姓名": "name", "聯絡電話": "phone", "電話": "phone", "手機": "phone", "行動電話": "phone", "聯絡手機": "phone", "身分": "role", "身份": "role", "午宴桌號": "lunchTable", "葷素": "diet", "下午桌號": "pmTable", "主題小組": "group", "小組": "group", "備註": "note" };
   const DIET = { "葷": "葷", "葷食": "葷", "素": "素", "素食": "素", "全素": "素", "蛋奶素": "蛋奶素", "奶蛋素": "蛋奶素" };
   let pending = null;
   $("file").addEventListener("change", async e => {
@@ -251,8 +316,9 @@
     const rows = [], errs = [], seen = new Map();
     raw.slice(hi + 1).forEach((r, i) => {
       const line = hi + i + 2;
-      const v = { unit: "", name: "", role: "", lunchTable: "", diet: "", pmTable: "", group: "", note: "" };
+      const v = { unit: "", name: "", phone: "", role: "", lunchTable: "", diet: "", pmTable: "", group: "", note: "" };
       map.forEach((k, j) => { if (k) v[k] = String(r[j] == null ? "" : r[j]).trim(); });
+      if (/^9\d{8}$/.test(v.phone)) v.phone = "0" + v.phone;   // Excel 把手機當數字時會吃掉開頭的 0
       if (!Object.values(v).some(Boolean)) return;
       v.unit = v.unit.replace(/\s+/g, " ");
       const e = [];
@@ -275,13 +341,13 @@
     const variants = new Map();
     rows.forEach(r => { const k = CK.norm(r.unit); if (!variants.has(k)) variants.set(k, new Set()); variants.get(k).add(r.unit); });
     const warn = [...variants.values()].filter(s => s.size > 1).map(s => "單位寫法不一致：" + [...s].join("、") + "（會當成同一個單位）");
-    const perf = rows.filter(r => r.role === "表演者").length;
+    const byRole = cfg.roles.map(r => r + " " + rows.filter(x => x.role === r).length + " 位").join("、");
     const pm = rows.filter(r => r.group).length;
     const keep = rows.filter(r => { const id = CK.guestId(r.unit, r.name); return ci("lunch", id) || ci("pm", id); }).length;
     pending = errs.length ? null : rows;
     box.innerHTML =
       '<div class="preview"><p><b>' + esc(fname) + "</b></p>" +
-      '<ul class="sum"><li>共 <b>' + rows.length + "</b> 位、<b>" + units.size + "</b> 個單位</li><li>夥伴 " + (rows.length - perf) + " 位、表演者 " + perf + " 位</li><li>參加下午大聚 " + pm + " 位</li>" +
+      '<ul class="sum"><li>共 <b>' + rows.length + "</b> 位、<b>" + units.size + "</b> 個單位</li><li>" + byRole + "</li><li>參加下午大聚 " + pm + " 位</li>" +
       (guests.length ? "<li>目前名單 " + guests.length + " 位會被取代" + (keep ? "，其中 " + keep + " 位已有的報到紀錄會保留" : "") + "</li>" : "") + "</ul>" +
       (warn.length ? '<ul class="warn">' + warn.map(w => "<li>" + esc(w) + "</li>").join("") + "</ul>" : "") +
       (errs.length ? '<p class="err">有 ' + errs.length + ' 列需要修正，修正後請重新選擇檔案：</p><ul class="errs">' + errs.slice(0, 50).map(x => "<li>" + esc(x) + "</li>").join("") + (errs.length > 50 ? "<li>…還有 " + (errs.length - 50) + " 列</li>" : "") + "</ul>"
@@ -306,19 +372,20 @@
       const t = c => c ? new Date(c.ts).toLocaleString("zh-TW", { hour12: false }) : "";
       const rows = guests.map(g => {
         const a = ci("lunch", g.id), b = ci("pm", g.id), inPm = CK.inSession(g, "pm");
-        return { "單位": g.unit, "姓名": g.name, "身分": g.role || "夥伴", "午宴桌號": g.lunchTable, "葷素": g.diet,
-          "午宴報到": a ? "已到" : "未到", "午宴報到時間": t(a), "午宴報到方式": a ? (a.by === "staff" ? "工作人員代報" : "本人") : "",
-          "下午桌號": g.pmTable, "主題小組": g.group, "下午報到": inPm ? (b ? "已到" : "未到") : "不參加", "下午報到時間": t(b), "下午報到方式": b ? (b.by === "staff" ? "工作人員代報" : "本人") : "",
+        const st = (c, s) => c ? "已到" : isCx(g, s) ? "臨時取消" : "未到";
+        return { "單位": g.unit, "姓名": g.name, "聯絡電話": g.phone || "", "身分": g.role || "夥伴", "午宴桌號": g.lunchTable, "葷素": g.diet,
+          "午宴報到": st(a, "lunch"), "午宴報到時間": t(a), "午宴報到方式": a ? (a.by === "staff" ? "工作人員代報" : "本人") : "",
+          "下午桌號": g.pmTable, "主題小組": g.group, "下午報到": inPm ? st(b, "pm") : "不參加", "下午報到時間": t(b), "下午報到方式": b ? (b.by === "staff" ? "工作人員代報" : "本人") : "",
           "備註": g.note || "" };
       });
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(rows);
-      ws["!cols"] = [22, 10, 8, 9, 8, 9, 20, 12, 9, 10, 9, 20, 12, 20].map(w => ({ wch: w }));
+      ws["!cols"] = [22, 10, 14, 8, 9, 8, 9, 20, 12, 9, 10, 9, 20, 12, 20].map(w => ({ wch: w }));
       XLSX.utils.book_append_sheet(wb, ws, "報到名單");
-      const st = [["場次", "身分", "應到", "已到", "未到"]];
+      const st = [["場次", "身分", "應到", "已到", "未到", "臨時取消"]];
       ["lunch", "pm"].forEach(s => {
-        [["夥伴", g => g.role !== "表演者"], ["表演者", g => g.role === "表演者"], ["合計", () => true]].forEach(([l, f]) => {
-          const c = counts(guests.filter(f), s); st.push([CK.sessionName(s), l, c.exp, c.done, c.left]);
+        [...cfg.roles.map(r => [r, g => (g.role || "夥伴") === r]), ["合計", () => true]].forEach(([l, f]) => {
+          const c = counts(guests.filter(f), s); st.push([CK.sessionName(s), l, c.exp, c.done, c.left, c.cx]);
         });
       });
       st.push([]); st.push(["午宴葷素", "", "應到", "已到", "未到"]);
@@ -326,6 +393,17 @@
       st.push([]); st.push(["下午主題小組", "", "應到", "已到", "未到"]);
       cfg.groups.forEach(gr => { const c = counts(guests.filter(g => g.group === gr.name), "pm"); st.push(["", gr.name, c.exp, c.done, c.left]); });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(st), "統計");
+      const tb = [["場次", "桌號", "應到", "已到", "未到", "臨時取消", "未到名單"]];
+      ["lunch", "pm"].forEach(s => {
+        const by = new Map();
+        guests.filter(g => CK.inSession(g, s)).forEach(g => { const t = CK.tableOf(g, s) || "未排桌"; if (!by.has(t)) by.set(t, []); by.get(t).push(g); });
+        [...by.keys()].sort(tableSort).forEach(t => {
+          const l = by.get(t), c = counts(l, s);
+          tb.push([CK.sessionName(s), t, c.exp, c.done, c.left, c.cx, l.filter(g => !ci(s, g.id) && !isCx(g, s)).map(g => g.name).join("、")]);
+        });
+      });
+      const wsT = XLSX.utils.aoa_to_sheet(tb); wsT["!cols"] = [10, 8, 6, 6, 6, 8, 40].map(w => ({ wch: w }));
+      XLSX.utils.book_append_sheet(wb, wsT, "各桌");
       const d = new Date(), p = n => String(n).padStart(2, "0");
       XLSX.writeFile(wb, "報到名單_" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "_" + p(d.getHours()) + p(d.getMinutes()) + ".xlsx");
     } catch (er) { toast("匯出失敗：" + er.message); }

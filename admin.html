@@ -7,7 +7,7 @@
 <title>報到後台｜2026 微型社福饗宴</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="admin.css?v=1">
+<link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body>
 
@@ -65,6 +65,11 @@
         <div class="panel"><h3>依身分</h3><div id="statRole"></div></div>
         <div class="panel"><h3 id="stat2Title">葷素</h3><div id="statSecond"></div></div>
       </div>
+      <div class="panel">
+        <h3>各桌報到狀況 <small class="muted" id="tablesHint">點一桌看名單</small></h3>
+        <div class="tables" id="tables"></div>
+        <div class="table-detail" id="tableDetail" hidden></div>
+      </div>
       <div class="panel"><h3>最近報到</h3><ol class="recent" id="recent"></ol></div>
     </section>
 
@@ -76,11 +81,13 @@
           <button type="button" data-f="all">全部</button>
           <button type="button" data-f="no">未報到</button>
           <button type="button" data-f="yes">已報到</button>
+          <button type="button" data-f="cx">臨時取消</button>
         </div>
         <div class="seg sm" id="fRole">
           <button type="button" data-r="all">全部身分</button>
           <button type="button" data-r="夥伴">夥伴</button>
           <button type="button" data-r="表演者">表演者</button>
+          <button type="button" data-r="企業">企業</button>
         </div>
         <button class="btn primary sm" id="addGuest" type="button">＋ 新增賓客</button>
       </div>
@@ -137,6 +144,7 @@
     <div class="fields">
       <label>單位<input name="unit" required></label>
       <label>姓名<input name="name" required></label>
+      <label class="wide">聯絡電話（只有工作人員看得到）<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>
       <label>身分<select name="role"></select></label>
       <label>午宴桌號<input name="lunchTable"></label>
       <label>葷素<select name="diet"></select></label>
@@ -156,9 +164,9 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=3"></script>
+<script src="config.js?v=9"></script>
 <script src="common.js?v=1"></script>
-<script type="module" src="store-loader.js?v=3"></script>
-<script src="admin.js?v=2"></script>
+<script type="module" src="store-loader.js?v=5"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>
