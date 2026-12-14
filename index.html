@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c9311f">
+<title>報到｜2026 微型社福饗宴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="checkin.css?v=7">
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <img class="hero-title" src="assets/title_kv.webp" width="1387" height="509" alt="2026 微型社福饗宴・一起夢想 作伙迎春團圓">
+    <p class="hero-session" id="sessionTag"><span class="dot"></span><span id="sessionText">連線中…</span></p>
+  </header>
+
+  <main class="main">
+    <section class="card search" id="searchCard">
+      <label class="search-label" for="q">輸入單位名稱或您的姓名</label>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="例如：天使協會、王大明">
+        <button type="button" id="qClear" hidden>清除</button>
+      </div>
+      <p class="search-hint">輸入兩個字以上，例如「天使」或「大明」</p>
+    </section>
+
+    <section id="closedBox" class="notice" hidden>
+      <h2>報到尚未開放</h2>
+      <p>請稍候，工作人員開放後這個畫面會自動更新。</p>
+    </section>
+
+    <section id="results" aria-live="polite"></section>
+    <section id="unitView" hidden></section>
+  </main>
+
+  <footer class="foot">找不到名字、或有任何問題，請洽現場報到桌工作人員</footer>
+</div>
+
+<!-- 歡迎小卡 -->
+<div class="welcome" id="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <div class="welcome-card" id="welcomeCard"></div>
+  <button type="button" class="welcome-close" id="welcomeClose">完成</button>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="config.js?v=3"></script>
+<script src="common.js?v=1"></script>
+<script type="module" src="store-loader.js?v=2"></script>
+<script src="checkin.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>報到後台｜2026 微型社福饗宴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+
+<!-- 登入 -->
+<section class="login" id="login" hidden>
+  <form class="login-card" id="loginForm">
+    <img src="assets/title_kv.webp" alt="2026 微型社福饗宴" width="1387" height="509">
+    <h1>報到後台</h1>
+    <label>帳號<input id="acct" autocomplete="username" required></label>
+    <label>密碼<input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit" id="loginBtn">登入</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</section>
+
+<!-- 後台 -->
+<div class="app" id="app" hidden>
+  <header class="top">
+    <div class="brand"><b>報到後台</b><span>2026 微型社福饗宴</span></div>
+    <span class="sync" id="sync">連線中…</span>
+    <span class="who" id="who"></span>
+    <button class="btn ghost sm" id="logout" type="button">登出</button>
+  </header>
+
+  <section class="session-bar">
+    <div>
+      <p class="label">賓客手機目前開放報到</p>
+      <div class="seg big" id="sessionSeg" role="radiogroup" aria-label="開放報到的場次">
+        <button type="button" role="radio" data-s="closed">關閉</button>
+        <button type="button" role="radio" data-s="lunch">午宴</button>
+        <button type="button" role="radio" data-s="pm">下午大聚</button>
+      </div>
+    </div>
+    <div>
+      <p class="label">後台查看的場次</p>
+      <div class="seg" id="viewSeg" role="radiogroup" aria-label="查看的場次">
+        <button type="button" role="radio" data-v="lunch">午宴</button>
+        <button type="button" role="radio" data-v="pm">下午大聚</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="stats">即時統計</button>
+    <button type="button" role="tab" data-tab="list">名單・代為報到</button>
+    <button type="button" role="tab" data-tab="data">匯入・匯出</button>
+    <button type="button" role="tab" data-tab="poster">說明圖・網址</button>
+  </nav>
+
+  <main>
+    <!-- 統計 -->
+    <section class="tab" id="tab-stats">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="panel"><h3>依身分</h3><div id="statRole"></div></div>
+        <div class="panel"><h3 id="stat2Title">葷素</h3><div id="statSecond"></div></div>
+      </div>
+      <div class="panel"><h3>最近報到</h3><ol class="recent" id="recent"></ol></div>
+    </section>
+
+    <!-- 名單 -->
+    <section class="tab" id="tab-list" hidden>
+      <div class="toolbar">
+        <input id="lq" type="search" placeholder="搜尋單位或姓名" autocomplete="off">
+        <div class="seg sm" id="fStatus">
+          <button type="button" data-f="all">全部</button>
+          <button type="button" data-f="no">未報到</button>
+          <button type="button" data-f="yes">已報到</button>
+        </div>
+        <div class="seg sm" id="fRole">
+          <button type="button" data-r="all">全部身分</button>
+          <button type="button" data-r="夥伴">夥伴</button>
+          <button type="button" data-r="表演者">表演者</button>
+        </div>
+        <button class="btn primary sm" id="addGuest" type="button">＋ 新增賓客</button>
+      </div>
+      <p class="count" id="listCount"></p>
+      <div class="table-wrap"><table class="list" id="list"></table></div>
+    </section>
+
+    <!-- 匯入匯出 -->
+    <section class="tab" id="tab-data" hidden>
+      <div class="panel">
+        <h3>1. 匯入名單（Excel）</h3>
+        <p>請用<a href="assets/guest-template.xlsx" download="報到名單範本.xlsx">名單範本</a>的格式。匯入會<b>整份取代</b>目前的名單；同一單位＋姓名的人，已經報到的紀錄會保留。</p>
+        <label class="file"><input type="file" id="file" accept=".xlsx,.xls,.csv"><span class="btn primary">選擇 Excel 檔案</span></label>
+        <div id="importPreview"></div>
+      </div>
+      <div class="panel">
+        <h3>2. 匯出 Excel</h3>
+        <p>匯出全部賓客，包含午宴、下午大聚的報到狀態與時間，另附統計表。</p>
+        <button class="btn primary" id="exportBtn" type="button">下載 Excel</button>
+      </div>
+      <div class="panel danger">
+        <h3>3. 清除報到紀錄</h3>
+        <p>試用、彩排結束後，正式活動前請清除。名單不會被刪掉。</p>
+        <div class="row">
+          <button class="btn ghost" type="button" data-clear="lunch">清除午宴紀錄</button>
+          <button class="btn ghost" type="button" data-clear="pm">清除下午紀錄</button>
+          <button class="btn danger" type="button" data-clear="all">全部清除</button>
+          <button class="btn ghost" type="button" id="resetDemo" hidden>重設成範例資料（本機預覽）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 說明圖 -->
+    <section class="tab" id="tab-poster" hidden>
+      <div class="grid2 poster-grid">
+        <div class="panel">
+          <h3>賓客報到網址</h3>
+          <p class="url" id="guestUrl"></p>
+          <div class="row"><button class="btn ghost" id="copyUrl" type="button">複製網址</button><a class="btn ghost" id="openGuest" target="_blank" rel="noopener">開啟賓客頁</a></div>
+          <h3>直式螢幕說明圖（9:16）</h3>
+          <p>在直式螢幕的電腦上開啟下面的連結，按 <b>F11</b>（Mac：⌃⌘F）全螢幕即可。也可以按「下載圖片」存成 1080×1920 的圖檔，用隨身碟播放或印出來放在報到桌。</p>
+          <div class="row"><a class="btn primary" href="poster.html" target="_blank" rel="noopener">開啟說明圖</a><a class="btn ghost" href="poster.html?download" target="_blank" rel="noopener">下載圖片</a></div>
+        </div>
+        <div class="poster-frame"><iframe src="poster.html" title="說明圖預覽" loading="lazy"></iframe></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 編輯視窗 -->
+<dialog class="modal" id="editDlg">
+  <form method="dialog" id="editForm">
+    <h3 id="editTitle">編輯賓客</h3>
+    <div class="fields">
+      <label>單位<input name="unit" required></label>
+      <label>姓名<input name="name" required></label>
+      <label>身分<select name="role"></select></label>
+      <label>午宴桌號<input name="lunchTable"></label>
+      <label>葷素<select name="diet"></select></label>
+      <label>下午桌號<input name="pmTable" placeholder="不參加請留白"></label>
+      <label>主題小組<select name="group"></select></label>
+      <label class="wide">備註（只有工作人員看得到）<input name="note"></label>
+    </div>
+    <p class="err" id="editErr"></p>
+    <div class="row end">
+      <button class="btn danger ghost" type="button" id="delGuest">刪除此人</button>
+      <span class="grow"></span>
+      <button class="btn ghost" value="cancel" formnovalidate>取消</button>
+      <button class="btn primary" type="submit" id="saveGuest">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="config.js?v=3"></script>
+<script src="common.js?v=1"></script>
+<script type="module" src="store-loader.js?v=2"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>
