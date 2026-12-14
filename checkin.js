@@ -35,7 +35,10 @@
     $("unitView").hidden = !open || !unit;
     if (prev !== session && unit && open) openUnit(unit.id, true);
     if (open && !directory) loadDirectory();
-  }, () => { $("sessionText").textContent = "網路不穩，重新連線中…"; });
+  }, e => {
+    if (e && e.code === "permission-denied") { $("sessionText").textContent = "報到尚未開放"; $("sessionTag").className = "hero-session off"; $("closedBox").hidden = false; $("searchCard").hidden = true; return; }
+    $("sessionText").textContent = "網路不穩，重新連線中…";
+  });
 
   async function loadDirectory() {
     if (dirLoading) return dirLoading;
