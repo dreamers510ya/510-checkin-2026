@@ -16,7 +16,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const CK = window.CK, cfg = CK.cfg;
-const app = initializeApp(cfg.firebase);
+// 用獨立名稱，登入狀態不會和同網域的互動網站控制台（dream510）互相帶過來
+const app = initializeApp(cfg.firebase, "checkin");
 const isStaffPage = /admin\.html$/i.test(location.pathname);
 let db;
 if (isStaffPage) {

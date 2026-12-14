@@ -35,6 +35,11 @@
   store.onAuth(u => {
     $("login").hidden = !!u; $("app").hidden = !u;
     unsubs.forEach(f => f()); unsubs = [];
+    if (u && !store.mock && u.email !== cfg.staffAccount + "@" + cfg.staffDomain) {
+      $("login").hidden = false; $("app").hidden = true;
+      $("loginErr").textContent = "這不是報到工作人員帳號，請用 " + cfg.staffAccount + " 登入";
+      store.signOut(); return;
+    }
     if (u) { $("who").textContent = u.email.split("@")[0]; start(); }
     else setTimeout(() => $("pw").focus(), 50);
   });
