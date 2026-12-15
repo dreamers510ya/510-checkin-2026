@@ -32,6 +32,7 @@
   const SERIF = '"Noto Serif TC", "Songti TC", serif', SANS = '"Noto Sans TC", "PingFang TC", sans-serif';
   try {
     await Promise.all([document.fonts.load('900 120px "Noto Serif TC"', "掃碼報到"),
+      document.fonts.load('900 54px "Noto Serif TC"', "0123456789:- 午宴大聚"),
       document.fonts.load('700 44px "Noto Sans TC"', "用手機相機掃描輸入您的單位名稱或姓點自己名字我要報到午宴下午大聚都這個找不到請洽桌工作人員①②③"),
       document.fonts.load('900 44px "Noto Sans TC"', "用手機相機掃描輸入單位或姓名點自己名字我要報到")]);
   } catch (e) {}
@@ -47,33 +48,42 @@
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#c9311f"; ctx.font = "900 132px " + SERIF;
   ctx.fillText("掃碼報到", W / 2, 586);
-  ctx.fillStyle = "#8f1d10"; ctx.font = "700 40px " + SANS;
-  ctx.fillText("午宴・下午大聚 都用這個 QR Code", W / 2, 652);
+
+  // 活動時間
+  const times = [["12:00-15:00", "午宴"], ["15:30-17:30", "大聚"]];
+  const bw = 460, bx = (W - bw) / 2, by = 616;
+  ctx.font = "900 54px " + SERIF; ctx.fillStyle = "#8f1d10";
+  times.forEach((t, i) => {
+    const ty = by + 64 + i * 66;
+    ctx.textAlign = "left"; ctx.fillText(t[0], bx, ty);
+    ctx.textAlign = "right"; ctx.fillText(t[1], bx + bw, ty);
+  });
+  ctx.textAlign = "center";
 
   // QR Code 卡片
-  const cx = 170, cy = 700, cs = 740;
+  const cx = 210, cy = 790, cs = 660;
   ctx.save(); ctx.shadowColor = "rgba(150,40,20,.22)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
   rr(cx, cy, cs, cs, 44); ctx.fillStyle = "#fff"; ctx.fill(); ctx.restore();
   rr(cx + 10, cy + 10, cs - 20, cs - 20, 36); ctx.lineWidth = 6; ctx.strokeStyle = "#e9b35f"; ctx.stroke();
   const url = CK.guestUrl();
   const q = qrcode(0, "M"); q.addData(url); q.make();
-  const n = q.getModuleCount(), qs = 600, cell = qs / n, qx = cx + (cs - qs) / 2, qy = cy + (cs - qs) / 2;
+  const n = q.getModuleCount(), qs = 540, cell = qs / n, qx = cx + (cs - qs) / 2, qy = cy + (cs - qs) / 2;
   ctx.fillStyle = "#3a0c06";
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect(Math.floor(qx + c * cell), Math.floor(qy + r * cell), Math.ceil(cell), Math.ceil(cell));
 
   // 步驟
   const steps = [["用手機相機", "掃描 QR Code"], ["輸入", "單位或姓名"], ["點自己的名字", "按「我要報到」"]];
-  const sy = 1490, sw = 300, gap = 30, sx0 = (W - (sw * 3 + gap * 2)) / 2;
+  const sy = 1546, sw = 300, gap = 30, sx0 = (W - (sw * 3 + gap * 2)) / 2;
   steps.forEach((s, i) => {
     const x = sx0 + i * (sw + gap);
-    rr(x, sy, sw, 190, 28); ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+    rr(x, sy, sw, 180, 28); ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
     ctx.beginPath(); ctx.arc(x + sw / 2, sy, 38, 0, Math.PI * 2); ctx.fillStyle = "#d8361f"; ctx.fill();
     ctx.fillStyle = "#fff"; ctx.font = "900 44px " + SANS; ctx.fillText(String(i + 1), x + sw / 2, sy + 16);
     ctx.fillStyle = "#4a130b"; ctx.font = "700 36px " + SANS; ctx.fillText(s[0], x + sw / 2, sy + 92);
     ctx.fillStyle = "#c9311f"; ctx.font = "900 38px " + SANS; ctx.fillText(s[1], x + sw / 2, sy + 145);
   });
   ctx.fillStyle = "#8a5a4f"; ctx.font = "500 30px " + SANS;
-  ctx.fillText("找不到名字，請洽報到桌工作人員", W / 2, 1745);
+  ctx.fillText("找不到名字，請洽報到桌工作人員", W / 2, 1786);
 
   function download() {
     const a = document.createElement("a");
