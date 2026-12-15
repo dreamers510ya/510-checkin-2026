@@ -167,3 +167,11 @@ button, input { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 .chip.lead { color: #8f1d10; background: linear-gradient(180deg, #fbe3a8, #e2ad5c); font-weight: 900; }
+
+/* 午宴小卡：下午大聚提醒 */
+.w-pm { position: relative; display: flex; align-items: center; gap: 10px; max-width: 330px; margin: 10px auto 0; padding: 10px 12px; border-radius: 14px; background: #fffaf2; border: 2px solid #f0c27a; text-align: left; }
+.w-pm-ico { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--red-deep); display: grid; place-items: center; }
+.w-pm-ico svg { width: 22px; height: 22px; fill: none; stroke: #fff1d6; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.w-pm p { margin: 0; }
+.w-pm b { display: block; font-size: 17px; font-weight: 900; letter-spacing: .04em; color: var(--red-deep); }
+.w-pm small { display: block; margin-top: 1px; font-size: 13px; color: #8f1d10; }

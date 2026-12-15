@@ -223,6 +223,7 @@
             (table ? '<div class="w-box"><small>您的桌號</small><b>' + esc(table) + "</b></div>" : "") +
             (m.diet ? '<div class="w-box diet"><small>飲食習慣</small><b>' + esc(dietLabel(m.diet)) + "</b></div>" : "") +
           "</div>" +
+          (m.group && !sponsor ? '<div class="w-pm"><span class="w-pm-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 10v3.5l2 1.5M5 4 2.5 6.5M19 4l2.5 2.5"/></svg></span><p><b>' + esc(cfg.pmReminder || "別忘了！下午還有大聚") + "</b><small>" + esc(cfg.pmReminderSub || "午宴結束後，記得留下來一起參加喔～") + "</small></p></div>" : "") +
         "</header>" +
         '<div class="w-letter">' + letterHtml(perf ? "performer" : sponsor ? "sponsor" : "lunch", m.name, uName) + "</div>";
     }
