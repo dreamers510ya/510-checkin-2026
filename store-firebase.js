@@ -167,7 +167,7 @@ const store = {
     if (isNew && guestCache.has(id)) throw err("dup", "同一單位已經有這個姓名");
     const prev = guestCache.get(id);
     const order = g.order || (prev && prev.order) || (Math.max(0, ...[...guestCache.values()].map(x => x.order || 0)) + 1);
-    const data = { unit: g.unit, name: g.name, phone: g.phone || "", role: g.role, lunchTable: g.lunchTable, diet: g.diet, pmTable: g.pmTable, group: g.group, lead: !!(g.lead && g.group), note: g.note || "", cancel: (prev && prev.cancel) || [], order };
+    const data = { unit: g.unit, name: g.name, phone: g.phone || "", taxId: g.taxId || "", email: g.email || "", role: g.role, lunchTable: g.lunchTable, diet: g.diet, pmTable: g.pmTable, group: g.group, lead: !!(g.lead && g.group), note: g.note || "", cancel: (prev && prev.cancel) || [], order };
     const next = new Map(guestCache); next.set(id, Object.assign({ id }, data));
     const ops = [b => b.set(guestRef(id), data)];
     const u = unitOps([...next.values()]);

@@ -117,7 +117,7 @@ const store = {
     if (!x.id && s.guests[id]) throw Object.assign(new Error("同一單位已經有這個姓名"), { code: "dup" });
     const prev = s.guests[id];
     const order = (prev && prev.order) || Math.max(0, ...Object.values(s.guests).map(v => v.order || 0)) + 1;
-    s.guests[id] = Object.assign({ note: "", phone: "" }, x, { id, order, lead: !!(x.lead && x.group), cancel: (prev && prev.cancel) || [] });
+    s.guests[id] = Object.assign({ note: "", phone: "", taxId: "", email: "" }, x, { id, order, lead: !!(x.lead && x.group), cancel: (prev && prev.cancel) || [] });
     save(s); return id;
   },
   async deleteGuest(id) {

@@ -7,7 +7,7 @@
 <title>報到後台｜2026 微型社福饗宴</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="admin.css?v=4">
+<link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
 
@@ -145,6 +145,8 @@
       <label>單位<input name="unit" required></label>
       <label>姓名<input name="name" required></label>
       <label class="wide">聯絡電話（只有工作人員看得到）<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>
+      <label>統編<input name="taxId" inputmode="numeric" autocomplete="off"></label>
+      <label>Email<input name="email" type="email" autocomplete="off"></label>
       <label>身分<select name="role"></select></label>
       <label>午宴桌號<input name="lunchTable"></label>
       <label>葷素<select name="diet"></select></label>
@@ -165,9 +167,9 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=11"></script>
+<script src="config.js?v=12"></script>
 <script src="common.js?v=1"></script>
-<script type="module" src="store-loader.js?v=6"></script>
-<script src="admin.js?v=5"></script>
+<script type="module" src="store-loader.js?v=7"></script>
+<script src="admin.js?v=6"></script>
 </body>
 </html>
